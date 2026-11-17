@@ -30,6 +30,7 @@ import type { Track, UUID } from "../types";
 import { appendTracksToPlaylist } from "../utils/appendTracksToPlaylist";
 import { classNames } from "../utils/classNames";
 import { formatDuration } from "../utils/formatDuration";
+import { ShuffleIcon } from "./icons/ShuffleIcon";
 
 type ListItem = QueueItem & {
   id: string;
@@ -66,7 +67,7 @@ export function UpNext({
   const { showPlaylistPicker, getMostRecentPlaylist } = usePlaylistPicker();
   const { showToast } = useToast();
   const [height, setHeight] = useState<number>(0);
-  const { upNext, currentTrackIndex, queue } = useQueue();
+  const { upNext, currentTrackIndex, isShuffled, queue } = useQueue();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -491,6 +492,43 @@ export function UpNext({
       }}
     >
       <div className="flex h-full flex-col overflow-y-hidden">
+        <div className="block w-full flex justify-between gap-2 text-left my-2 px-2 flex-shrink-0">
+          <strong className="font-semibold text-xs text-white">
+            <Trans i18nKey="upNext.title">Up Next</Trans>
+          </strong>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={listItems.length === 0}
+              aria-pressed={isShuffled}
+              className={classNames([
+                "cursor-pointer disabled:cursor-default disabled:opacity-40",
+                isShuffled ? "text-accent-400" : "text-white/50",
+              ])}
+              onClick={() => queue.toggleShuffle()}
+            >
+              <ShuffleIcon
+                className="size-3.5"
+                title={
+                  isShuffled
+                    ? i18next.t("button.shuffleOff", {
+                        defaultValue: "Turn Shuffle Off",
+                      })
+                    : i18next.t("button.shuffleOn", { defaultValue: "Shuffle" })
+                }
+              />
+            </button>
+            <button
+              type="button"
+              disabled={listItems.length === 0}
+              className="text-[11px] text-white/50 disabled:opacity-40"
+              onClick={() => queue.clearNextTracks()}
+            >
+              <Trans i18nKey="button.clearUpNext">Clear</Trans>
+            </button>
+          </div>
+        </div>
+
         <div
           role="none"
           className={classNames([
@@ -501,24 +539,6 @@ export function UpNext({
           onDrop={handleDropEmpty}
         >
           <Trans i18nKey="upNext.emptyView">No upcoming tracks.</Trans>
-        </div>
-
-        <div
-          className={classNames([
-            "block w-full flex justify-between gap-2 text-left my-2 px-2 flex-shrink-0",
-            listItems.length === 0 && "hidden",
-          ])}
-        >
-          <strong className="font-semibold text-xs text-white">
-            <Trans i18nKey="upNext.title">Up Next</Trans>
-          </strong>
-          <button
-            type="button"
-            className="text-[11px] text-white/50"
-            onClick={() => queue.clearNextTracks()}
-          >
-            <Trans i18nKey="button.clearUpNext">Clear</Trans>
-          </button>
         </div>
 
         <div className="min-h-0 w-full text-left">

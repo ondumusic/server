@@ -34,7 +34,9 @@
     "playSelectedTrack": "Play {{ trackName }}",
     "previousTrack": "Previous Track",
     "showUpNext": "Up Next",
-    "shuffle": "Shuffle"
+    "shuffle": "Shuffle",
+    "shuffleOff": "Turn Shuffle Off",
+    "shuffleOn": "Shuffle"
   },
   "colorPicker": {
     "customColor": "Custom color",
@@ -386,6 +388,15 @@
     "albums_other": "{{count}} albums",
     "artists_one": "{{count}} artist",
     "artists_other": "{{count}} artists",
+    "preload": {
+      "accept": "Yes",
+      "background": "Continue in background",
+      "progressText": "Preloading artwork... {{done}} of {{total}}",
+      "question_one": "This will start fetching and caching {{count}} covers.",
+      "question_other": "This will start fetching and caching {{count}} covers.",
+      "skip": "Skip",
+      "title": "Do you want to preload artwork?"
+    },
     "progressText": "$t(sync.artists, {\"count\": {{artistCount}} }), $t(sync.albums, {\"count\": {{albumCount}} }), $t(sync.tracks, {\"count\": {{trackCount}} })",
     "tracks_one": "{{count}} track",
     "tracks_other": "{{count}} tracks"
