@@ -23,6 +23,7 @@
     "title": "Artists"
   },
   "button": {
+    "clearHistory": "Clear",
     "clearUpNext": "Clear",
     "closeNowPlaying": "Close",
     "nextTrack": "Next Track",
@@ -436,6 +437,8 @@
   },
   "upNext": {
     "emptyView": "No upcoming tracks.",
+    "history": "History",
+    "historyEmptyView": "Nothing played yet.",
     "title": "Up Next"
   }
 }

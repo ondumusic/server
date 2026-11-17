@@ -67,7 +67,9 @@ export function UpNext({
   const { showPlaylistPicker, getMostRecentPlaylist } = usePlaylistPicker();
   const { showToast } = useToast();
   const [height, setHeight] = useState<number>(0);
-  const { upNext, currentTrackIndex, isShuffled, queue } = useQueue();
+  const { upNext, history, currentTrackIndex, isShuffled, queue } = useQueue();
+  const [view, setView] = useState<"upNext" | "history">("upNext");
+  const isHistory = view === "history";
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -101,20 +103,29 @@ export function UpNext({
   }, []);
 
   const listItems: ListItem[] = useMemo(() => {
-    return upNext.map((item, offset) => {
-      // Calculate the position in the play order, which when shuffling is
-      // different from the queue order.
-      const position = currentTrackIndex + 1 + offset;
-      return {
-        ...item,
-        position,
-        // We need unique IDs for SelectableList, however we also support
-        // having the same track multiple times. So we include the position
-        // as part of the ID.
-        id: [item.track.id, position].join("/"),
-      };
-    });
-  }, [upNext, currentTrackIndex]);
+    // Calculate the position in the play order, which when shuffling is
+    // different from the queue order. History is shown reversed.
+    const items = isHistory
+      ? history.map((item, position) => ({ item, position })).reverse()
+      : upNext.map((item, offset) => ({
+          item,
+          position: currentTrackIndex + 1 + offset,
+        }));
+
+    return items.map(({ item, position }) => ({
+      ...item,
+      position,
+      // We need unique IDs for SelectableList, however we also support
+      // having the same track multiple times. So we include the position
+      // as part of the ID.
+      id: [item.track.id, position].join("/"),
+    }));
+  }, [isHistory, history, upNext, currentTrackIndex]);
+
+  const showView = (newView: "upNext" | "history") => {
+    setView(newView);
+    setSelectedTrackIds(new Set([]));
+  };
 
   const handleDragOver = useCallback(
     (e: DragEvent) => {
@@ -307,6 +318,8 @@ export function UpNext({
         }
       }
 
+      if (isHistory) return [...gotoActions, ...playlistActions];
+
       return [
         ...gotoActions,
         ...playlistActions,
@@ -330,6 +343,7 @@ export function UpNext({
     },
     [
       navigate,
+      isHistory,
       listItems,
       handleDelete,
       showToast,
@@ -493,10 +507,36 @@ export function UpNext({
     >
       <div className="flex h-full flex-col overflow-y-hidden">
         <div className="block w-full flex justify-between gap-2 text-left my-2 px-2 flex-shrink-0">
-          <strong className="font-semibold text-xs text-white">
-            <Trans i18nKey="upNext.title">Up Next</Trans>
-          </strong>
-          <div className="flex items-center gap-2">
+          <div className="flex gap-3 text-xs font-semibold">
+            <button
+              type="button"
+              aria-pressed={!isHistory}
+              className={classNames([
+                "cursor-pointer",
+                isHistory ? "text-white/50 hover:text-white/80" : "text-white",
+              ])}
+              onClick={() => showView("upNext")}
+            >
+              <Trans i18nKey="upNext.title">Up Next</Trans>
+            </button>
+            <button
+              type="button"
+              aria-pressed={isHistory}
+              className={classNames([
+                "cursor-pointer",
+                isHistory ? "text-white" : "text-white/50 hover:text-white/80",
+              ])}
+              onClick={() => showView("history")}
+            >
+              <Trans i18nKey="upNext.history">History</Trans>
+            </button>
+          </div>
+          <div
+            className={classNames([
+              "flex items-center gap-2",
+              isHistory && "hidden",
+            ])}
+          >
             <button
               type="button"
               disabled={listItems.length === 0}
@@ -527,38 +567,76 @@ export function UpNext({
               <Trans i18nKey="button.clearUpNext">Clear</Trans>
             </button>
           </div>
+          <button
+            type="button"
+            disabled={listItems.length === 0}
+            className={classNames([
+              "text-[11px] text-white/50 disabled:opacity-40",
+              !isHistory && "hidden",
+            ])}
+            onClick={() => queue.clearHistory()}
+          >
+            <Trans i18nKey="button.clearHistory">Clear</Trans>
+          </button>
         </div>
 
-        <div
-          role="none"
-          className={classNames([
-            "block h-full text-center py-8 text-xs text-white/50",
-            listItems.length !== 0 && "hidden",
-          ])}
-          onDragOver={handleDragOver}
-          onDrop={handleDropEmpty}
-        >
-          <Trans i18nKey="upNext.emptyView">No upcoming tracks.</Trans>
-        </div>
+        {isHistory ? (
+          <div
+            className={classNames([
+              "block h-full text-center py-8 text-xs text-white/50",
+              listItems.length !== 0 && "hidden",
+            ])}
+          >
+            <Trans i18nKey="upNext.historyEmptyView">Nothing played yet.</Trans>
+          </div>
+        ) : (
+          <div
+            role="none"
+            className={classNames([
+              "block h-full text-center py-8 text-xs text-white/50",
+              listItems.length !== 0 && "hidden",
+            ])}
+            onDragOver={handleDragOver}
+            onDrop={handleDropEmpty}
+          >
+            <Trans i18nKey="upNext.emptyView">No upcoming tracks.</Trans>
+          </div>
+        )}
 
         <div className="min-h-0 w-full text-left">
-          <SelectableList<ListItem>
-            id="upNext"
-            multiple
-            allowDrag
-            allowDropFrom={allowDropFrom}
-            dropTargetClass="bg-white/80"
-            paddingBottom={20}
-            items={listItems}
-            selectedIds={selectedTrackIds}
-            onChange={handleChange}
-            onDelete={handleDelete}
-            onDrop={handleDrop}
-            onSubmit={handleSubmit}
-            onContextMenu={handleContextMenu}
-            onDoubleClick={handleDoubleClick}
-            renderItem={renderItem}
-          />
+          {isHistory ? (
+            <SelectableList<ListItem>
+              key="history"
+              multiple
+              paddingBottom={20}
+              items={listItems}
+              selectedIds={selectedTrackIds}
+              onChange={handleChange}
+              onSubmit={handleSubmit}
+              onContextMenu={handleContextMenu}
+              onDoubleClick={handleDoubleClick}
+              renderItem={renderItem}
+            />
+          ) : (
+            <SelectableList<ListItem>
+              key="upNext"
+              id="upNext"
+              multiple
+              allowDrag
+              allowDropFrom={allowDropFrom}
+              dropTargetClass="bg-white/80"
+              paddingBottom={20}
+              items={listItems}
+              selectedIds={selectedTrackIds}
+              onChange={handleChange}
+              onDelete={handleDelete}
+              onDrop={handleDrop}
+              onSubmit={handleSubmit}
+              onContextMenu={handleContextMenu}
+              onDoubleClick={handleDoubleClick}
+              renderItem={renderItem}
+            />
+          )}
         </div>
       </div>
     </div>

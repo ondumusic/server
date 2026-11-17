@@ -165,6 +165,13 @@ export class QueueService {
     this.#changed();
   }
 
+  clearHistory() {
+    if (this.#position <= 0) return;
+    this.#remove(this.#order.slice(0, this.#position));
+    this.#position = 0;
+    this.#changed();
+  }
+
   clearQueue() {
     this.#queue = [];
     this.#order = [];
