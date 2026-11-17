@@ -66,16 +66,7 @@ export function UpNext({
   const { showPlaylistPicker, getMostRecentPlaylist } = usePlaylistPicker();
   const { showToast } = useToast();
   const [height, setHeight] = useState<number>(0);
-  const {
-    queue,
-    currentTrackIndex,
-    removeFromQueue,
-    skipToTrackIndex,
-    clearNextTracks,
-    addQueueAtIndex,
-    addQueueAfter,
-    rearrangeQueue,
-  } = useQueue();
+  const { upNext, currentTrackIndex, queue } = useQueue();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -109,21 +100,20 @@ export function UpNext({
   }, []);
 
   const listItems: ListItem[] = useMemo(() => {
-    return (
-      queue
-        .map((item, position) => ({
-          ...item,
-          position,
-          // We need unique IDs for SelectableList, however we also support
-          // having the same track multiple times. So we include the trackIndex
-          // as part of the ID.
-          id: [item.track.id, position].join("/"),
-        }))
-        // We only want to display upcoming items from the queue, as the rest
-        // is considered "history".
-        .filter((item) => item.position > currentTrackIndex)
-    );
-  }, [queue, currentTrackIndex]);
+    return upNext.map((item, offset) => {
+      // Calculate the position in the play order, which when shuffling is
+      // different from the queue order.
+      const position = currentTrackIndex + 1 + offset;
+      return {
+        ...item,
+        position,
+        // We need unique IDs for SelectableList, however we also support
+        // having the same track multiple times. So we include the position
+        // as part of the ID.
+        id: [item.track.id, position].join("/"),
+      };
+    });
+  }, [upNext, currentTrackIndex]);
 
   const handleDragOver = useCallback(
     (e: DragEvent) => {
@@ -167,7 +157,7 @@ export function UpNext({
                 },
               })),
             )
-            .then(addQueueAfter);
+            .then((items) => queue.addQueueAfter(items));
         } else if (sourceListId === "playlist") {
           queryPlaylistItemsByIds(Array.from(itemIds))
             .then((items) =>
@@ -178,25 +168,25 @@ export function UpNext({
                 },
               })),
             )
-            .then(addQueueAfter);
+            .then((items) => queue.addQueueAfter(items));
         } else if (sourceListId === "artists") {
           queryTracks({ artistIds: Array.from(itemIds) })
             .then((tracks) => tracks.map(trackToQueueItem))
-            .then(addQueueAfter);
+            .then((items) => queue.addQueueAfter(items));
         } else if (sourceListId === "albums") {
           queryTracks({ albumIds: Array.from(itemIds) })
             .then((tracks) => tracks.map(trackToQueueItem))
-            .then(addQueueAfter);
+            .then((items) => queue.addQueueAfter(items));
         } else {
           queryTracksByIds(Array.from(itemIds))
             .then((tracks) => tracks.map(trackToQueueItem))
-            .then(addQueueAfter);
+            .then((items) => queue.addQueueAfter(items));
         }
       } catch (_error) {
         return;
       }
     },
-    [addQueueAfter],
+    [queue],
   );
 
   const handleChange = useCallback(
@@ -209,10 +199,10 @@ export function UpNext({
       const selectedItems = listItems.filter((item) => itemIds.has(item.id));
       const trackIndexes = selectedItems.map((item) => item.position);
       if (trackIndexes.length !== 0) {
-        removeFromQueue(trackIndexes);
+        queue.removeFromQueue(trackIndexes);
       }
     },
-    [listItems, removeFromQueue],
+    [listItems, queue],
   );
 
   const handleContextMenu = useCallback(
@@ -352,10 +342,10 @@ export function UpNext({
       const lastItemId = [...itemIds].pop();
       if (!lastItemId) return;
       const [_trackId, trackIndex] = lastItemId.split("/");
-      skipToTrackIndex(parseInt(trackIndex, 10));
+      queue.skipToTrackIndex(parseInt(trackIndex, 10));
       setSelectedTrackIds(new Set([]));
     },
-    [skipToTrackIndex],
+    [queue],
   );
 
   const handleDrop = useCallback(
@@ -365,7 +355,7 @@ export function UpNext({
           parseInt(itemId.split("/")[1], 10),
         );
 
-        rearrangeQueue(
+        queue.rearrangeQueue(
           new Set(currentIndexes),
           currentTrackIndex + 1 + insertAtIndex,
         );
@@ -382,7 +372,10 @@ export function UpNext({
             })),
           )
           .then((newTracks) => {
-            addQueueAtIndex(newTracks, currentTrackIndex + 1 + insertAtIndex);
+            queue.addQueueAtIndex(
+              newTracks,
+              currentTrackIndex + 1 + insertAtIndex,
+            );
           });
       } else if (sourceListId === "playlist") {
         queryPlaylistItemsByIds(Array.from(itemIds))
@@ -395,19 +388,28 @@ export function UpNext({
             })),
           )
           .then((newTracks) => {
-            addQueueAtIndex(newTracks, currentTrackIndex + 1 + insertAtIndex);
+            queue.addQueueAtIndex(
+              newTracks,
+              currentTrackIndex + 1 + insertAtIndex,
+            );
           });
       } else if (sourceListId === "artists") {
         queryTracks({ artistIds: Array.from(itemIds) })
           .then((tracks) => tracks.map(trackToQueueItem))
           .then((queueItems) => {
-            addQueueAtIndex(queueItems, currentTrackIndex + 1 + insertAtIndex);
+            queue.addQueueAtIndex(
+              queueItems,
+              currentTrackIndex + 1 + insertAtIndex,
+            );
           });
       } else if (sourceListId === "albums") {
         queryTracks({ albumIds: Array.from(itemIds) })
           .then((tracks) => tracks.map(trackToQueueItem))
           .then((queueItems) => {
-            addQueueAtIndex(queueItems, currentTrackIndex + 1 + insertAtIndex);
+            queue.addQueueAtIndex(
+              queueItems,
+              currentTrackIndex + 1 + insertAtIndex,
+            );
           });
       } else {
         queryTracksByIds(Array.from(itemIds))
@@ -416,19 +418,22 @@ export function UpNext({
             // The visible Up Next is not the full queue so the indexes
             // don't match, luckily we can fix that problem using the
             // currentTrackIndex + 1 and voila.
-            addQueueAtIndex(queueItems, currentTrackIndex + 1 + insertAtIndex);
+            queue.addQueueAtIndex(
+              queueItems,
+              currentTrackIndex + 1 + insertAtIndex,
+            );
           });
       }
     },
-    [addQueueAtIndex, currentTrackIndex, rearrangeQueue],
+    [currentTrackIndex, queue],
   );
 
   const handleDoubleClick = useCallback(
     (item: ListItem) => {
-      skipToTrackIndex(item.position);
+      queue.skipToTrackIndex(item.position);
       setSelectedTrackIds(new Set([]));
     },
-    [skipToTrackIndex],
+    [queue],
   );
 
   const renderItem = useCallback(
@@ -510,7 +515,7 @@ export function UpNext({
           <button
             type="button"
             className="text-[11px] text-white/50"
-            onClick={() => clearNextTracks()}
+            onClick={() => queue.clearNextTracks()}
           >
             <Trans i18nKey="button.clearUpNext">Clear</Trans>
           </button>

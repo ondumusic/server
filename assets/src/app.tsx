@@ -10,7 +10,6 @@ import { DialogProvider } from "./hooks/useDialog";
 import { MediaSessionProvider } from "./hooks/useMediaSession";
 import { PhoenixSocketProvider } from "./hooks/usePhoenixSocket";
 import { PlayerProvider } from "./hooks/usePlayer";
-import { QueueProvider } from "./hooks/useQueue";
 import { ThemeProvider } from "./hooks/useTheme";
 import { LibraryProvider } from "./library";
 import { Router } from "./router";
@@ -40,15 +39,13 @@ if (appRoot) {
               <PhoenixSocketProvider>
                 <ContextMenuProvider>
                   <DialogProvider>
-                    <QueueProvider>
-                      <AudioManagerProvider>
-                        <PlayerProvider>
-                          <MediaSessionProvider>
-                            <Router />
-                          </MediaSessionProvider>
-                        </PlayerProvider>
-                      </AudioManagerProvider>
-                    </QueueProvider>
+                    <AudioManagerProvider>
+                      <PlayerProvider>
+                        <MediaSessionProvider>
+                          <Router />
+                        </MediaSessionProvider>
+                      </PlayerProvider>
+                    </AudioManagerProvider>
                   </DialogProvider>
                 </ContextMenuProvider>
               </PhoenixSocketProvider>

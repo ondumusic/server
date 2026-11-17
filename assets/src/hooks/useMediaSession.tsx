@@ -16,7 +16,7 @@ export function useMediaSession() {
 }
 
 const NavigatorMediaSessionProvider = ({ children }: PropsWithChildren) => {
-  const { currentTrack, prevTrack, nextTrack } = useQueue();
+  const { currentTrack, queue } = useQueue();
   const { addTimeObserver, isPlaying, setIsPlaying, duration, scrubTo } =
     useAudioManager();
   const [currentTime, setCurrentTime] = useState(0);
@@ -66,8 +66,6 @@ const NavigatorMediaSessionProvider = ({ children }: PropsWithChildren) => {
   // Setup the mediaSession Action Handlers
   // biome-ignore lint/correctness/useExhaustiveDependencies(setIsPlaying): suppress dependency setIsPlaying
   // biome-ignore lint/correctness/useExhaustiveDependencies(scrubTo): suppress dependency scrubTo
-  // biome-ignore lint/correctness/useExhaustiveDependencies(prevTrack): suppress dependency prevTrack
-  // biome-ignore lint/correctness/useExhaustiveDependencies(nextTrack): suppress dependency nextTrack
   useEffect(() => {
     navigator.mediaSession.setActionHandler("play", () => {
       console.log("play");
@@ -85,15 +83,15 @@ const NavigatorMediaSessionProvider = ({ children }: PropsWithChildren) => {
     });
 
     navigator.mediaSession.setActionHandler("previoustrack", () => {
-      if (currentTime <= 2) prevTrack();
+      if (currentTime <= 2) queue.prevTrack();
       else scrubTo(0, true);
     });
 
     navigator.mediaSession.setActionHandler("nexttrack", () => {
       console.log("nexttrack");
-      nextTrack();
+      queue.nextTrack();
     });
-  }, [currentTime]);
+  }, [currentTime, queue]);
 
   const value = {};
   return (

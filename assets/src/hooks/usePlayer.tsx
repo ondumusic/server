@@ -41,14 +41,7 @@ export function usePlayer() {
 }
 
 export const PlayerProvider = ({ children }: PropsWithChildren) => {
-  const {
-    currentTrack,
-    currentItem,
-    hasNextTrack,
-    replaceQueue,
-    addQueueNext,
-    addQueueAfter,
-  } = useQueue();
+  const { currentTrack, currentItem, hasNextTrack, queue } = useQueue();
   const { isPlaying, setIsPlaying, scrubTo } = useAudioManager();
   const { promptConfirm } = useDialog();
 
@@ -56,10 +49,10 @@ export const PlayerProvider = ({ children }: PropsWithChildren) => {
     (items: QueueItem[]) => {
       if (items.length === 0) return;
 
-      addQueueAfter(items);
+      queue.addQueueAfter(items);
       if (!isPlaying && !currentTrack) setIsPlaying(true);
     },
-    [setIsPlaying, isPlaying, currentTrack, addQueueAfter],
+    [setIsPlaying, isPlaying, currentTrack, queue],
   );
 
   const populateUpNext = useCallback(
@@ -71,26 +64,29 @@ export const PlayerProvider = ({ children }: PropsWithChildren) => {
       random = false,
     }: PopulateInput) => {
       if (playlistId) {
-        const items = await queryPlaylistItems(playlistId, random);
-        replaceQueue(
+        const items = await queryPlaylistItems(playlistId);
+        queue.replaceQueue(
           items.map((item) => ({
             track: item.track as Track,
             meta: {
               playlistItemId: item.id,
             },
           })),
+          { shuffled: random },
         );
       } else {
         const tracks = await queryTracks({
           artistId,
           albumId,
           albumIds,
-          random,
         });
-        replaceQueue(tracks.map((track) => ({ track })));
+        queue.replaceQueue(
+          tracks.map((track) => ({ track })),
+          { shuffled: random },
+        );
       }
     },
-    [replaceQueue],
+    [queue],
   );
 
   const value = {
@@ -98,7 +94,7 @@ export const PlayerProvider = ({ children }: PropsWithChildren) => {
       (items: QueueItem[], startWithItem?: QueueItem) => {
         if (items.length === 0) return;
 
-        replaceQueue(items, startWithItem);
+        queue.replaceQueue(items, { startWithItem });
         if (!isPlaying) setIsPlaying(true);
 
         // If the user wants to play the current track from the beginning again
@@ -107,16 +103,16 @@ export const PlayerProvider = ({ children }: PropsWithChildren) => {
           scrubTo(0, true);
         }
       },
-      [setIsPlaying, isPlaying, currentItem, replaceQueue, scrubTo],
+      [setIsPlaying, isPlaying, currentItem, scrubTo, queue],
     ),
     enqueueNext: useCallback(
       (items: QueueItem[]) => {
         if (items.length === 0) return;
 
-        addQueueNext(items);
+        queue.addQueueNext(items);
         if (!isPlaying && !currentTrack) setIsPlaying(true);
       },
-      [setIsPlaying, isPlaying, currentTrack, addQueueNext],
+      [setIsPlaying, isPlaying, currentTrack, queue],
     ),
     enqueueAfter,
     populateUpNext,

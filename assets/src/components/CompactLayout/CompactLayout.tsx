@@ -30,12 +30,11 @@ export function CompactLayout({
 }) {
   const { t } = useTranslation();
   const location = useLocation();
-  const { currentTrack, queue, currentTrackIndex } = useQueue();
+  const { currentTrack, hasNextTrack } = useQueue();
   const { data: album } = useAlbum(currentTrack?.albumId);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const isPanelOpen = isMenuOpen || isUpNextOpen;
-  const hasUpcomingTracks = queue.length > currentTrackIndex + 1;
 
   const closePanels = () => {
     setIsMenuOpen(false);
@@ -176,7 +175,7 @@ export function CompactLayout({
         ])}
       >
         <BlurredArtwork />
-        {!hasUpcomingTracks && (
+        {!hasNextTrack && (
           <strong className="relative my-2 px-2 text-xs font-semibold">
             {t("upNext.title", { defaultValue: "Up Next" })}
           </strong>

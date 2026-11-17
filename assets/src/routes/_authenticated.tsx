@@ -49,7 +49,7 @@ function Authenticated() {
   const [isUpNextOpen, setIsUpNextOpen] = useState(false);
   const [isNowPlayingOpen, setIsNowPlayingOpen] = useState(false);
   const { isPlaying, setIsPlaying } = useAudioManager();
-  const { currentTrack, nextTrack } = useQueue();
+  const { currentTrack, queue } = useQueue();
   const { defaultLayout, onLayoutChange: handleLayoutChange } =
     useDefaultLayout({
       groupId: "sideNavSplitView",
@@ -107,7 +107,7 @@ function Authenticated() {
         if (currentTrack) {
           setIsPlaying(!isPlaying);
         } else {
-          nextTrack();
+          queue.nextTrack();
         }
         return;
       }

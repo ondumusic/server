@@ -17,8 +17,7 @@ export function PlayerControls({
   const currentTime = useRef<number>(0);
   const { isPlaying, setIsPlaying, scrubTo, addTimeObserver } =
     useAudioManager();
-  const { currentTrack, hasNextTrack, hasPrevTrack, prevTrack, nextTrack } =
-    useQueue();
+  const { currentTrack, hasNextTrack, hasPrevTrack, queue } = useQueue();
 
   useEffect(() => {
     const unsubscribe = addTimeObserver(({ currentTime: newCurrentTime }) => {
@@ -47,7 +46,7 @@ export function PlayerControls({
         disabled={!currentTrack}
         className={buttonClassName}
         onClick={() => {
-          if (hasPrevTrack && currentTime.current <= 2) prevTrack();
+          if (hasPrevTrack && currentTime.current <= 2) queue.prevTrack();
           else scrubTo(0, true);
         }}
       >
@@ -70,7 +69,7 @@ export function PlayerControls({
           if (currentTrack) {
             setIsPlaying(!isPlaying);
           } else {
-            nextTrack();
+            queue.nextTrack();
           }
         }}
       >
@@ -94,7 +93,7 @@ export function PlayerControls({
         type="button"
         disabled={!hasNextTrack}
         className={buttonClassName}
-        onClick={() => nextTrack()}
+        onClick={() => queue.nextTrack()}
       >
         <NextIcon
           className={iconClassName}

@@ -51,7 +51,7 @@ export const AudioManagerProvider = ({ children }: PropsWithChildren) => {
   const [isPlaying, realSetIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
   const [duration, setDuration] = useState(0);
-  const { currentTrack, currentTrackIndex, nextTrack } = useQueue();
+  const { currentTrack, currentTrackIndex, queue } = useQueue();
   const [emit, addObserver] = useObserver<TimeUpdateEvent>();
 
   // We store the currentTime/progressPercentage in a ref too so they
@@ -106,7 +106,7 @@ export const AudioManagerProvider = ({ children }: PropsWithChildren) => {
     });
 
     const unsubscribe2 = audioService.current.on("ended", () => {
-      nextTrack();
+      queue.nextTrack();
     });
 
     const unsubscribe3 = audioService.current.on("buffering", (e) => {
@@ -118,7 +118,7 @@ export const AudioManagerProvider = ({ children }: PropsWithChildren) => {
       unsubscribe2();
       unsubscribe3();
     };
-  }, [nextTrack, emitTimeUpdate]);
+  }, [emitTimeUpdate, queue]);
 
   // Control play/pause directly (but also update state).
   const setIsPlaying = (playing: boolean) => {
