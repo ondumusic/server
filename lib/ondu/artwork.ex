@@ -24,6 +24,7 @@ defmodule Ondu.Artwork do
       parent: Album,
       artwork: Albums.Artwork,
       fit: :square,
+      version: 2,
       keep: [:invalidated_at],
       keep_original: false
     },
@@ -31,6 +32,7 @@ defmodule Ondu.Artwork do
       parent: Artist,
       artwork: Artists.Artwork,
       fit: :shortest_side,
+      version: 1,
       keep: [:inserted_at],
       keep_original: true
     }
@@ -83,9 +85,9 @@ defmodule Ondu.Artwork do
     end
   end
 
-  # Fitted within the size and padded to a square.
+  # Center-crop and fit within the size.
   defp variant_size(:square, width, height, size) do
-    size = min(max(width, height), size)
+    size = min(min(width, height), size)
     {size, size}
   end
 
@@ -104,7 +106,7 @@ defmodule Ondu.Artwork do
     current = Repo.get(kind!(kind).artwork, parent.id)
 
     with :ok <- check_size(path),
-         {:ok, hash} <- file_hash(path),
+         {:ok, hash} <- file_hash(path, kind!(kind).version),
          {:ok, dimensions} <- resize(kind, parent, path, hash, current) do
       save(kind, parent, current, Map.merge(params, Map.put(dimensions, :hash, hash)))
     end
@@ -228,11 +230,11 @@ defmodule Ondu.Artwork do
     OnduWeb.Endpoint.broadcast!("library:sync", "processed", %{kind => [parent.id]})
   end
 
-  @doc "A short hash of a file, used in artwork urls."
-  @spec file_hash(String.t()) :: {:ok, String.t()} | {:error, File.posix()}
-  def file_hash(source_path) do
+  @spec file_hash(String.t(), pos_integer()) :: {:ok, String.t()} | {:error, File.posix()}
+  def file_hash(source_path, render \\ 1) do
     with {:ok, bytes} <- File.read(source_path) do
-      hash = :crypto.hash(:sha256, bytes) |> Base.encode16(case: :lower)
+      data = if render == 1, do: bytes, else: [bytes, "render:#{render}"]
+      hash = :crypto.hash(:sha256, data) |> Base.encode16(case: :lower)
       {:ok, binary_part(hash, 0, 16)}
     end
   end

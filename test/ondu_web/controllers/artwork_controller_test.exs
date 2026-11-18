@@ -68,7 +68,7 @@ defmodule OnduWeb.ArtworkControllerTest do
       assert %{
                "artwork" => [
                  %{"url" => thumbnail_url, "width" => 128, "height" => 128},
-                 %{"url" => large_url, "width" => 450, "height" => 450}
+                 %{"url" => large_url, "width" => 400, "height" => 400}
                ]
              } =
                conn

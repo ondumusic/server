@@ -13,18 +13,13 @@ defmodule Ondu.Tool.ResizeArtworkTest do
   end
 
   describe "exec/1" do
-    test "fits non-square artwork within each variant and pads it to a white square", %{dir: dir} do
+    test "crops artwork within each variant", %{dir: dir} do
       source = red_image(dir, 1215, 1030)
 
       assert {:ok, %{width: 1215, height: 1030}} = resize(source, dir)
 
       assert dimensions(Path.join(dir, "thumbnail.jpg")) == {128, 128}
       assert dimensions(Path.join(dir, "large.jpg")) == {640, 640}
-
-      large = Path.join(dir, "large.jpg")
-      assert white?(pixel(large, 320, 5))
-      assert red?(pixel(large, 320, 320))
-      assert red?(pixel(large, 5, 320))
     end
 
     @tag capture_log: true
@@ -40,8 +35,8 @@ defmodule Ondu.Tool.ResizeArtworkTest do
 
       assert {:ok, %{width: 100, height: 60}} = resize(source, dir)
 
-      assert dimensions(Path.join(dir, "thumbnail.jpg")) == {100, 100}
-      assert dimensions(Path.join(dir, "large.jpg")) == {100, 100}
+      assert dimensions(Path.join(dir, "thumbnail.jpg")) == {60, 60}
+      assert dimensions(Path.join(dir, "large.jpg")) == {60, 60}
     end
 
     test "pads odd sized jpeg artwork", %{dir: dir} do
@@ -50,7 +45,7 @@ defmodule Ondu.Tool.ResizeArtworkTest do
       assert {:ok, %{width: 531, height: 459}} = resize(source, dir)
 
       assert dimensions(Path.join(dir, "thumbnail.jpg")) == {128, 128}
-      assert dimensions(Path.join(dir, "large.jpg")) == {531, 531}
+      assert dimensions(Path.join(dir, "large.jpg")) == {459, 459}
     end
 
     @tag capture_log: true
@@ -124,21 +119,8 @@ defmodule Ondu.Tool.ResizeArtworkTest do
     {String.to_integer(width), String.to_integer(height)}
   end
 
-  defp pixel(path, x, y) do
-    <<r, g, b>> =
-      ffmpeg(
-        ["-i", path] ++
-          ~w(-vf format=rgb24,crop=1:1:#{x}:#{y} -f rawvideo -pix_fmt rgb24 -v quiet pipe:1)
-      )
-
-    {r, g, b}
-  end
-
   defp ffmpeg(args) do
     {stdout, 0} = System.cmd("ffmpeg", args)
     stdout
   end
-
-  defp white?({r, g, b}), do: r > 240 and g > 240 and b > 240
-  defp red?({r, g, b}), do: r > 200 and g < 60 and b < 60
 end

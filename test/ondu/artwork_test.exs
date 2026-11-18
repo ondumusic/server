@@ -179,15 +179,15 @@ defmodule Ondu.ArtworkTest do
   end
 
   describe "variant_sizes/2" do
-    test "fits album artwork within each variant without upscaling" do
+    test "crops album artwork within each variant without upscaling" do
       assert Artwork.variant_sizes(:albums, %{width: 1215, height: 1030}) ==
                [{:thumbnail, 128, 128}, {:large, 640, 640}]
 
       assert Artwork.variant_sizes(:albums, %{width: 450, height: 400}) ==
-               [{:thumbnail, 128, 128}, {:large, 450, 450}]
+               [{:thumbnail, 128, 128}, {:large, 400, 400}]
 
       assert Artwork.variant_sizes(:albums, %{width: 90, height: 100}) ==
-               [{:thumbnail, 100, 100}, {:large, 100, 100}]
+               [{:thumbnail, 90, 90}, {:large, 90, 90}]
     end
   end
 

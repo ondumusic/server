@@ -12,9 +12,9 @@ defmodule Ondu.Tool.ResizeArtwork do
   @impl true
   def exec(opts) when is_list(opts), do: exec(Map.new(opts))
 
-  # Variants are either constrained andpadded to a white square # (`fit: :square`,
-  # the default), or keep their aspect ratio with the shortest side scaled to
-  # the size (`fit: :shortest_side`). We never upscale.
+  # Variants are either center-cropped to a square (`fit: :square`, the default),
+  # or keep their aspect ratio with the shortest side (`fit: :shortest_side`).
+  # We never upscale.
   def exec(%{id: id, path: path, variants: variants} = opts) do
     Logger.debug("Resizing artwork #{id}, file: #{path}")
     fit = Map.get(opts, :fit, :square)
@@ -133,10 +133,8 @@ defmodule Ondu.Tool.ResizeArtwork do
     "scale=#{width}:#{height}:flags=lanczos,format=yuv420p"
   end
 
-  # Fit within `size` without upscaling, then pad to a square with white.
   defp filter(:square, size, _dimensions) do
-    "scale='min(iw,#{size})':'min(ih,#{size})':force_original_aspect_ratio=decrease:flags=lanczos," <>
-      "format=yuv444p,pad='max(iw,ih)':'max(iw,ih)':'(ow-iw)/2':'(oh-ih)/2':color=white," <>
-      "format=yuv420p"
+    "format=yuv444p,crop='min(iw,ih)':'min(iw,ih)'," <>
+      "scale='min(iw,#{size})':'min(ih,#{size})':flags=lanczos,format=yuv420p"
   end
 end
