@@ -674,7 +674,11 @@ export function SelectableList<T>({
       setScrollBlockType("nearest");
       lastSelectedIndexRef.current = index;
     } else {
-      currentSelection = Array.from(selectedIds);
+      // The current selection should follow the visual order not the order
+      // in which they were selected.
+      currentSelection = items
+        .filter(({ id }) => selectedIds.has(id))
+        .map(({ id }) => id);
     }
 
     // Store this so we can update item states
