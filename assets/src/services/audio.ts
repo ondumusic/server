@@ -1,6 +1,7 @@
 import { authApi } from "../api";
 import type { Track } from "../types";
 import { playRecorder } from "./plays";
+import { type QueueItem, queue } from "./queue";
 import { settings } from "./settings";
 
 interface AudioEvent {
@@ -32,6 +33,10 @@ const BUFFERING_EVENTS = [
 ];
 type AudioEventUnsubscriber = () => void;
 
+// Naming is hard. But this defines the amount of seconds before
+// we start the prefetch for the next audio track.
+const PREFETCH_NEXT_AFTER = 10;
+
 export class AudioService {
   #audioRef: HTMLAudioElement;
   #eventListeners: Map<AudioEventName, Set<AudioEventHandler>> = new Map();
@@ -41,6 +46,19 @@ export class AudioService {
   #playTokenMaxAge: number = 1800 * 1000;
   #endedTimer?: ReturnType<typeof setTimeout>;
   #startingPlayback = false;
+
+  // this contains information needed to determine if/when and which track
+  // we should ask the service worker to prefetch.
+  #prefetch: {
+    queueItem?: QueueItem;
+    listened: number;
+    lastTime: number;
+    url?: string;
+  } = { listened: 0, lastTime: 0 };
+
+  // The audio service subscribes to the queue to know which track to
+  // prefetch next. On destroy it should also unsubscribe.
+  #queueUnsubscribe: () => void;
 
   constructor() {
     this.#audioRef = new Audio();
@@ -56,6 +74,7 @@ export class AudioService {
     }
 
     this.#refreshPlayToken();
+    this.#queueUnsubscribe = queue.subscribe(this.#handleQueueChange);
 
     // Plays that could not be sent before, e.g. while offline.
     playRecorder.flush();
@@ -64,6 +83,7 @@ export class AudioService {
   destroy() {
     this.stop();
     this.#eventListeners = new Map();
+    this.#queueUnsubscribe();
 
     this.#audioRef.removeEventListener("timeupdate", this.#emitStateChange);
     this.#audioRef.removeEventListener("ended", this.#emitStateChange);
@@ -163,27 +183,54 @@ export class AudioService {
     return !this.#audioRef.paused && !this.#audioRef.ended;
   }
 
-  #setSource(audioTrack: AudioTrack) {
-    const original = `${audioTrack.streamUrl}?transcode=0&token=${this.#playToken}`;
-    const transcode = `${audioTrack.streamUrl}?transcode=1&token=${this.#playToken}`;
-    const preset = settings.transcodingPreset.get();
+  #sources(track: Track, transcode: boolean = false): string[] {
+    const originalUrl = `${track.streamUrl}?transcode=0&token=${this.#playToken}`;
+    const transcodeUrl = `${track.streamUrl}?transcode=1&token=${this.#playToken}`;
+    const transcodePreset = settings.transcodingPreset.get();
 
-    // Determine the sources.
-    let sources: string[];
-    if (audioTrack.transcode === true) {
-      // Uses default transcode presets (decided on server)
-      sources = [transcode];
-    } else if (preset) {
-      // Use preferred transcode preset, fallback to original or default transcode
-      sources = [
-        `${transcode}&preset=${encodeURIComponent(preset)}`,
-        original,
-        transcode,
+    if (transcode === true) {
+      return [transcodeUrl];
+    } else if (transcodePreset) {
+      return [
+        `${transcodeUrl}&preset=${encodeURIComponent(transcodePreset)}`,
+        originalUrl,
+        transcodeUrl,
       ];
-    } else {
-      // Play original file, or default transcode if that fails (e.g. unsupported audio)
-      sources = [original, transcode];
     }
+
+    // Play original file, or default transcode if that fails (e.g. unsupported audio)
+    return [originalUrl, transcodeUrl];
+  }
+
+  #handleQueueChange = () => {
+    // If the queue item changed we can reset our prefetch data.
+    const { currentItem } = queue.get();
+    if (currentItem !== this.#prefetch.queueItem) {
+      this.#prefetch = { queueItem: currentItem, listened: 0, lastTime: 0 };
+    }
+
+    this.#maybePrefetchNextTrack();
+  };
+
+  #maybePrefetchNextTrack() {
+    // We only want to prefetch if it played at least x amount of time
+    // and there actually is a next track to prefetch.
+    if (this.#prefetch.listened < PREFETCH_NEXT_AFTER) return;
+    const next = queue.getNextTrack();
+    if (!next) return;
+
+    // Ask the service worker to prefetch the next track
+    const url = this.#sources(next)[0];
+    if (url === this.#prefetch.url) return;
+    this.#prefetch.url = url;
+    navigator.serviceWorker?.controller?.postMessage({
+      type: "PREFETCH_TRACK",
+      url,
+    });
+  }
+
+  #setSource(audioTrack: AudioTrack) {
+    const sources = this.#sources(audioTrack, audioTrack.transcode);
 
     this.#audioRef.src = sources[0];
     this.#audioRef.load();
@@ -319,6 +366,15 @@ export class AudioService {
     };
 
     this.#emit("timeupdate", audioEvent);
+
+    // update prefetch information and see if it's time to prefetch
+    const delta = audioEvent.currentTime - this.#prefetch.lastTime;
+    this.#prefetch.lastTime = audioEvent.currentTime;
+    if (audioEvent.isPlaying && delta > 0 && delta < 5) {
+      this.#prefetch.listened += delta;
+    }
+    this.#maybePrefetchNextTrack();
+
     playRecorder.progress(
       audioEvent.currentTime,
       audioEvent.isPlaying,
