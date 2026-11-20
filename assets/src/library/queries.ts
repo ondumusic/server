@@ -180,7 +180,26 @@ export const queryTracks = (filters: TrackFilters) => {
     query = { ...query, whereIndex: ["by_albumId", "in", filters.albumIds] };
   }
 
-  return repo.query<Track>("tracks", query);
+  const tracks = repo.query<Track>("tracks", query);
+  if (filters.random) return tracks;
+
+  // When filtering by a list of ids we want to return the results
+  // in the same order as the given ids.
+  const ids = filters.albumIds ?? filters.artistIds;
+  if (!ids) return tracks;
+
+  // Determine which id to follow, album artist ids or album ids.
+  const groupOf = (track: Track) => {
+    return filters.artistIds ? track.albumArtistId : track.albumId;
+  };
+
+  // Finally sort and return the results.
+  const order = new Map(ids.map((id, index) => [id, index]));
+  return tracks.then((result) =>
+    result.toSorted(
+      (a, b) => (order.get(groupOf(a)) ?? 0) - (order.get(groupOf(b)) ?? 0),
+    ),
+  );
 };
 
 export function useTracks(filters: TrackFilters) {
