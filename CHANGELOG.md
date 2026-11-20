@@ -3,6 +3,13 @@
 ## Unreleased
 nothing
 
+## 1.0.0-rc.8 - 2026-11-20
+- [Changed] artwork is now center cropped instead of constrained on white bg.
+- [Changed] Web: ensure queryTracks preserves order of albumIds/artistIds, when present
+- [Added] Web: added shuffle toggle in the player
+- [Added] Web: up next can show the play history too
+- [Added] Web: new attempt at prefetching next track for a more seamless experience
+
 ## 1.0.0-rc.7 - 2026-11-06
 - [Fixed] Web: show spinner icon while track is buffering
 - [Fixed] Web: show the correct duration in player for transcoded streams
