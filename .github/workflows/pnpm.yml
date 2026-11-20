@@ -14,31 +14,18 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    strategy:
-      matrix:
-        node-version: [24]
     steps:
     - uses: actions/checkout@v7
     - name: Install pnpm
       uses: pnpm/action-setup@v6
       with:
         package_json_file: assets/package.json
-    - name: Use Node.js ${{ matrix.node-version }}
+    - name: Use Node.js from .tool-versions
       uses: actions/setup-node@v7
       with:
-        node-version: ${{ matrix.node-version }}
+        node-version-file: .tool-versions
         cache: "pnpm"
         cache-dependency-path: assets/pnpm-lock.yaml
-    - name: Cache deps
-      id: cache-deps
-      uses: actions/cache@v6
-      env:
-        cache-name: cache-pnpm-deps
-      with:
-        path: deps
-        key: ${{ runner.os }}-pnpm-${{ env.cache-name }}-${{ hashFiles('**/pnpm-lock.yaml') }}
-        restore-keys: |
-          ${{ runner.os }}-pnpm-${{ env.cache-name }}-
     - name: Install dependencies
       run: pnpm install --frozen-lockfile
       working-directory: assets

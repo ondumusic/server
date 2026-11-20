@@ -21,25 +21,23 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    name: Test on OTP ${{matrix.otp}} / Elixir ${{matrix.elixir}}
-    strategy:
-      matrix:
-        otp: ['29']
-        elixir: ['1.20']
+    name: Test
     steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    # The exact versions from .tool-versions, the same ones the Dockerfile uses.
     - name: Set up Elixir
+      id: beam
       uses: erlef/setup-beam@v1
       with:
-        otp-version: ${{matrix.otp}}
-        elixir-version: ${{matrix.elixir}}
+        version-file: .tool-versions
+        version-type: strict
 
     - name: Install dependencies
       run: |
         sudo apt update
         sudo apt install -fy ffmpeg --fix-missing
-
-    - name: Checkout code
-      uses: actions/checkout@v7
 
     - name: Cache deps
       id: cache-deps
@@ -52,6 +50,7 @@ jobs:
         restore-keys: |
           ${{ runner.os }}-mix-${{ env.cache-name }}-
 
+    # Compiled code is tied to the Erlang/OTP and Elixir versions it was built with.
     - name: Cache compiled build
       id: cache-build
       uses: actions/cache@v6
@@ -59,10 +58,9 @@ jobs:
         cache-name: cache-compiled-build
       with:
         path: _build
-        key: ${{ runner.os }}-mix-${{ env.cache-name }}-${{ hashFiles('**/mix.lock') }}
+        key: ${{ runner.os }}-mix-${{ env.cache-name }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ hashFiles('**/mix.lock') }}
         restore-keys: |
-          ${{ runner.os }}-mix-${{ env.cache-name }}-
-          ${{ runner.os }}-mix-
+          ${{ runner.os }}-mix-${{ env.cache-name }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
 
     - name: Install dependencies
       run: mix deps.get
