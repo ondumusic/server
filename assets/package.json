@@ -14,31 +14,31 @@
     "i18n:extract": "i18next-cli extract"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.4",
+    "@biomejs/biome": "^2.6.8",
     "@faker-js/faker": "^10.6.0",
     "@tailwindcss/forms": "^0.5.11",
-    "@tailwindcss/vite": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/culori": "^4.0.1",
     "@types/node": "^26.6.6",
     "@types/phoenix": "^1.6.8",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2",
+    "@vitejs/plugin-react": "^6.3.0",
     "@vitejs/plugin-react-swc": "^4.3.3",
-    "@vitest/browser": "^5.0.5",
-    "@vitest/coverage-v8": "^5.0.5",
+    "@vitest/browser": "^5.1.1",
+    "@vitest/coverage-v8": "^5.1.1",
     "fishery": "^2.4.0",
-    "i18next-cli": "^1.80.5",
-    "playwright": "^1.64.1",
-    "tailwindcss": "^4.3.3",
+    "i18next-cli": "^1.91.0",
+    "playwright": "^1.65.1",
+    "tailwindcss": "^4.3.5",
     "terser": "^5.51.2",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.1"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.170.46",
-    "@tanstack/router-cli": "^1.167.46",
-    "@tanstack/router-plugin": "^1.168.48",
+    "@tanstack/router-cli": "^1.168.0",
+    "@tanstack/router-plugin": "^1.169.0",
     "culori": "^4.0.2",
     "fractional-indexing": "^4.0.0",
     "i18next": "^26.5.11",
@@ -46,7 +46,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^17.1.9",
-    "react-resizable-panels": "^4.15.1",
-    "vite": "^8.3.5"
+    "react-resizable-panels": "^4.24.1",
+    "vite": "^8.3.8"
   }
 }
