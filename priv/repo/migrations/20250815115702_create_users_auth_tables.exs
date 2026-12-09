@@ -4,7 +4,7 @@ defmodule Ondu.Repo.Migrations.CreateUsersAuthTables do
   def change do
     create table(:users, primary_key: false) do
       add :id, :binary_id, primary_key: true
-      add :username, :string, null: false, collate: :nocase
+      add :username, :string, null: false, collation: :nocase
       add :hashed_password, :string, null: false
 
       timestamps(type: :utc_datetime)

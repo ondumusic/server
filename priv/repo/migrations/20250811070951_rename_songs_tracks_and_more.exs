@@ -23,7 +23,7 @@ defmodule Ondu.Repo.Migrations.RenameSongsTracksAndMore do
     # We'll have a single Artists schema again
     create table(:artists, primary_key: false) do
       add :id, :binary_id, primary_key: true
-      add :name, :string, collate: :nocase
+      add :name, :string, collation: :nocase
       add :slug, :string
 
       timestamps(type: :utc_datetime)

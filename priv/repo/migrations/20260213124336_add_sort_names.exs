@@ -3,11 +3,11 @@ defmodule Ondu.Repo.Migrations.AddSortNames do
 
   def change do
     alter table(:albums) do
-      add :sort_name, :string, collate: :nocase, null: true
+      add :sort_name, :string, collation: :nocase, null: true
     end
 
     alter table(:artists) do
-      add :sort_name, :string, collate: :nocase, null: true
+      add :sort_name, :string, collation: :nocase, null: true
     end
 
     execute "update albums set sort_name = name", "select 1"

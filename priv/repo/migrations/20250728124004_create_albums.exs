@@ -5,7 +5,7 @@ defmodule Ondu.Repo.Migrations.CreateAlbums do
     create table(:albums, primary_key: false) do
       add :id, :binary_id, primary_key: true
       add :artist_id, references(:artists, type: :binary_id, on_delete: :delete_all)
-      add :name, :string, collate: :nocase
+      add :name, :string, collation: :nocase
       add :release_year, :integer, null: true
 
       timestamps(type: :utc_datetime)

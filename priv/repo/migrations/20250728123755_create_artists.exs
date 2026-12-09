@@ -4,7 +4,7 @@ defmodule Ondu.Repo.Migrations.CreateArtists do
   def change do
     create table(:artists, primary_key: false) do
       add :id, :binary_id, primary_key: true
-      add :name, :string, collate: :nocase
+      add :name, :string, collation: :nocase
 
       timestamps(type: :utc_datetime)
     end
