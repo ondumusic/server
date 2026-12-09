@@ -41,7 +41,7 @@
     "@tanstack/router-plugin": "^1.170.1",
     "culori": "^4.0.2",
     "fractional-indexing": "^4.0.0",
-    "i18next": "^26.5.11",
+    "i18next": "^27.2.11",
     "phoenix": "^1.8.17",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
