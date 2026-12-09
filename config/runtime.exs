@@ -142,6 +142,15 @@ if config_env() == :prod do
       megabytes -> megabytes * 1024 * 1024
     end
 
+  config :ondu, Ondu.FileScanner,
+    max_concurrency: String.to_integer(System.get_env("ONDU_SCAN_MAX_CONCURRENCY") || "5")
+
+  config :ondu, Ondu.Loudness.Worker,
+    max_concurrency: String.to_integer(System.get_env("ONDU_LOUDNESS_MAX_CONCURRENCY") || "2")
+
+  config :ondu, Ondu.Artwork.Worker,
+    max_concurrency: String.to_integer(System.get_env("ONDU_ARTWORK_MAX_CONCURRENCY") || "2")
+
   config :ondu, Ondu.Transcoder,
     max_concurrency: String.to_integer(System.get_env("ONDU_TRANSCODE_MAX_CONCURRENCY") || "3"),
     max_queue_size: String.to_integer(System.get_env("ONDU_TRANSCODE_QUEUE_SIZE") || "10"),

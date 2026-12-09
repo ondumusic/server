@@ -1,7 +1,7 @@
 # CHANGELOG
 
 ## Unreleased
-nothing
+- [Added] New env vars to configure background workers: `ONDU_SCAN_MAX_CONCURRENCY`, `ONDU_LOUDNESS_MAX_CONCURRENCY` and `ONDU_ARTWORK_MAX_CONCURRENCY`.
 
 ## 1.0.0-rc.8 - 2026-11-20
 - [Changed] artwork is now center cropped instead of constrained on white bg.

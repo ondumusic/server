@@ -62,6 +62,10 @@ config :ondu, Ondu.Transcoder,
   cache_path: Path.absname("./tmp/transcode"),
   max_cache_size: 10 * 1024 * 1024 * 1024
 
+config :ondu, Ondu.FileScanner, max_concurrency: 5
+config :ondu, Ondu.Loudness.Worker, max_concurrency: 2
+config :ondu, Ondu.Artwork.Worker, max_concurrency: 2
+
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"

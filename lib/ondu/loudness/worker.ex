@@ -15,7 +15,6 @@ defmodule Ondu.Loudness.Worker do
 
   import Ecto.Query
 
-  @max_concurrency 2
   @retry_after :timer.seconds(30)
 
   @spec start_link(Keyword.t()) :: GenServer.on_start()
@@ -54,7 +53,7 @@ defmodule Ondu.Loudness.Worker do
   def handle_info(_payload, state), do: {:noreply, state}
 
   defp next_batch(state) do
-    batch_size = max(0, @max_concurrency - map_size(state.running))
+    batch_size = max(0, Ondu.Config.loudness_max_concurrency() - map_size(state.running))
     exclude_ids = Map.values(state.running) ++ state.crashed
     new_batch = if batch_size == 0, do: [], else: get_next_batch(batch_size, exclude_ids)
 

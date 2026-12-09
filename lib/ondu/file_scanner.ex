@@ -121,7 +121,7 @@ defmodule Ondu.FileScanner do
     walker
     |> Task.async_stream(
       &analyze/1,
-      max_concurrency: 5,
+      max_concurrency: Ondu.Config.scan_max_concurrency(),
       ordered: false,
       # This timeout is only used as a fallback, the probing tool has its own
       # shorter timeout which also stops ffprobe.

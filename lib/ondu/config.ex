@@ -68,6 +68,24 @@ defmodule Ondu.Config do
   │                                │           │ started concurrently. Defaults to 3       │
   └────────────────────────────────┴───────────┴───────────────────────────────────────────┘
 
+  ## Worker Settings
+  File scanning, artwork processing and loudness measurement all run in the background with
+  ffmpeg/ffprobe. Depending on your server hardware you might want to tweak these.
+
+  ┌────────────────────────────────┬───────────┬───────────────────────────────────────────┐
+  │      Environment Variable      │ Required? │               Description                 │
+  ├────────────────────────────────┼───────────┼───────────────────────────────────────────┤
+  │ ONDU_SCAN_MAX_CONCURRENCY      │ No        │ How many files a library scan reads at    │
+  │                                │           │ the same time. Defaults to 5              │
+  ├────────────────────────────────┼───────────┼───────────────────────────────────────────┤
+  │ ONDU_LOUDNESS_MAX_CONCURRENCY  │ No        │ How many files have their loudness        │
+  │                                │           │ measured at the same time. Defaults to 2  │
+  ├────────────────────────────────┼───────────┼───────────────────────────────────────────┤
+  │ ONDU_ARTWORK_MAX_CONCURRENCY   │ No        │ How many albums have their artwork        │
+  │                                │           │ processed at the same time.               │
+  │                                │           │ Defaults to 2                             │
+  └────────────────────────────────┴───────────┴───────────────────────────────────────────┘
+
   ## Artwork Settings
   Artwork is read from the artwork embedded in your media files.
 
@@ -80,10 +98,22 @@ defmodule Ondu.Config do
   """
 
   alias Ondu.Artwork
+  alias Ondu.FileScanner
+  alias Ondu.Loudness
   alias Ondu.Transcoder
 
   @spec url() :: String.t()
   def url, do: OnduWeb.Endpoint.url()
+
+  # Worker settings
+  @spec scan_max_concurrency() :: pos_integer()
+  def scan_max_concurrency, do: config(FileScanner, :max_concurrency)
+
+  @spec loudness_max_concurrency() :: pos_integer()
+  def loudness_max_concurrency, do: config(Loudness.Worker, :max_concurrency)
+
+  @spec artwork_max_concurrency() :: pos_integer()
+  def artwork_max_concurrency, do: config(Artwork.Worker, :max_concurrency)
 
   # Artwork settings
   @spec artwork_path() :: String.t()
